@@ -260,7 +260,7 @@ function rysujDodaj() {
   $('opis').disabled = stan.czeka;
   const glowny = $('btn-glowny');
   glowny.disabled = stan.czeka || (!sz && !stan.zdjecia.length && !$('opis').value.trim());
-  glowny.innerHTML = sz && !sz.blad ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Zatwierdź' : 'Wyślij';
+  glowny.innerHTML = sz && sz.tylko_baza ? 'Gotowe' : sz && !sz.blad ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Zatwierdź' : 'Wyślij';
 
   let w = '';
   if (stan.czeka) {
@@ -268,6 +268,8 @@ function rysujDodaj() {
       <span class="stopka">Zwykle 30–60 sekund. Możesz zostawić telefon — wynik poczeka.</span></div>`;
   } else if (sz && sz.blad) {
     w = `<div class="blad">Nie udało się policzyć: ${esc(sz.blad)}</div>`;
+  } else if (sz && sz.tylko_baza) {
+    w = infoBazy(sz);
   } else if (sz) {
     const p = sz.pewnosc || 'srednia';
     w = `<div class="komentarz szacunek"><div class="rzad"><span class="glowa" style="font-size:11px;letter-spacing:.1em;color:#4FC3D4;font-weight:700">SZACUNEK · ${esc(sz.nazwa || '')}</span>
@@ -277,7 +279,7 @@ function rysujDodaj() {
       ${sz.zakres_kcal ? `<span style="font-size:12px;color:#7FAFB6">zakres ${liczba(sz.zakres_kcal[0])}–${liczba(sz.zakres_kcal[1])}</span>` : ''}</div>
       ${chipy(sz.suma)}
       ${sz.data && sz.data !== dzis() ? `<span class="stopka" style="color:#E8A33D">Zapiszę na dzień ${esc(dzienTyg(sz.data))}, ${esc(sz.godzina || '')}.</span>` : ''}
-      ${sz.uwaga ? `<span class="stopka">${esc(sz.uwaga)}</span>` : ''}</div>`;
+      ${sz.uwaga ? `<span class="stopka">${esc(sz.uwaga)}</span>` : ''}</div>${infoBazy(sz)}`;
   }
   $('wynik').innerHTML = w;
 }
@@ -397,6 +399,53 @@ function zapytaj() {
   });
 }
 
+// ---------- moje dania ----------
+const K_DANIA = 'jedz.dania';
+function infoBazy(sz) {
+  return (sz.baza || []).length ? `<div class="info-bazy">${sz.baza.map(esc).join('<br>')}</div>` : '';
+}
+// Same formułki bazy, bez posiłku: nic nie trafia do dziennika, szacunek jest sprzątany.
+function gotoweBaza() {
+  if (stan.id) zgloszenie(`anuluj ${stan.id}`).catch(() => {});
+  zamknijDodaj();
+  dania = null;
+  info('Baza dań zaktualizowana', 2500);
+}
+let dania = null;
+const l1 = (n) => (Math.round((n || 0) * 10) / 10).toLocaleString('pl-PL');
+function rysujDania(baza) {
+  const wpisy = Object.values(baza || {}).sort((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl'));
+  if (!wpisy.length) { $('dania-lista').innerHTML = '<div class="pusto">Baza jest pusta.<br>Dopisz do komentarza posiłku z przepisem „dodaj do bazy jako …”.</div>'; return; }
+  $('dania-lista').innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">${wpisy.map((d) => {
+    const n = d.na_100g || {};
+    return `<details class="danie"><summary>
+      <div class="gora"><b>${esc(d.nazwa)}</b><span class="g">${liczba(n.kcal)} <small>kcal / 100 g</small></span></div>
+      ${chipy({ b: Math.round(n.b), w: Math.round(n.w), t: Math.round(n.t) })}
+      ${d.przyblizone ? '<span><span class="pewnosc">PRZYBLIŻONE</span></span>' : ''}</summary>
+      <div class="wnetrze">
+        ${(d.skladniki || []).map((s) => `<div class="sklad"><span>${esc(s.nazwa)}${s.ilosc ? ' · ' + esc(s.ilosc) : ''}${s.zalozenie ? ` <span class="szary">(${esc(s.zalozenie)})</span>` : ''}</span><span>${liczba(s.kcal)} kcal</span></div>`).join('')}
+        <div class="sklad" style="border-top:1px solid #23272F;padding-top:10px"><span><b>Cały garnek ${liczba(d.garnek_g)} g${d.przyblizone ? ' (wyliczony, nie zważony)' : ''}</b></span><span><b style="color:#F2F4F7">${liczba(d.cale?.kcal)} kcal</b></span></div>
+        <span class="opis">Na 100 g: B ${l1(n.b)} g · W ${l1(n.w)} g · T ${l1(n.t)} g (nasycone ${l1(n.tn)} g)</span>
+        ${d.uwaga ? `<span class="opis szary">${esc(d.uwaga)}</span>` : ''}
+        <span class="opis szary">Dodane ${esc(d.dodano || '')}${d.zmieniono ? ' · zmienione ' + esc(d.zmieniono) : ''}</span>
+      </div></details>`;
+  }).join('')}</div>`;
+}
+async function otworzDania() {
+  $('dania').hidden = false; $('dania').scrollTop = 0;
+  let zapis = null;
+  try { zapis = JSON.parse(pamiec(K_DANIA) || 'null'); } catch (e) { /* brak zapisu */ }
+  if (dania || zapis) rysujDania(dania || zapis);
+  else $('dania-lista').innerHTML = '<div class="pusto">Wczytuję…</div>';
+  try {
+    dania = (await plik('baza/dania.json')) || {};
+    pamiec(K_DANIA, JSON.stringify(dania));
+    rysujDania(dania);
+  } catch (e) {
+    if (!dania && !zapis) $('dania-lista').innerHTML = `<div class="pusto">Nie udało się wczytać bazy${e.token ? ' — sprawdź token.' : '.'}</div>`;
+  }
+}
+
 // ---------- token ----------
 function pokazStart(blad) {
   $('start').hidden = false;
@@ -426,7 +475,9 @@ $('zdjecia').addEventListener('click', (e) => {
 });
 $('opis').addEventListener('input', () => { if (!stan.szacunek) $('btn-glowny').disabled = !stan.zdjecia.length && !$('opis').value.trim(); });
 $('btn-przelicz').addEventListener('click', wyslij);
-$('btn-glowny').addEventListener('click', () => (stan.szacunek && !stan.szacunek.blad ? zatwierdz() : wyslij()));
+$('btn-glowny').addEventListener('click', () => (stan.szacunek?.tylko_baza ? gotoweBaza() : stan.szacunek && !stan.szacunek.blad ? zatwierdz() : wyslij()));
+$('btn-dania').addEventListener('click', otworzDania);
+$('dania-zamknij').addEventListener('click', () => { $('dania').hidden = true; });
 $('btn-anuluj').addEventListener('click', anuluj);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && pamiec(K.token) && $('dodaj').hidden) odswiez().catch(() => {}); });
 

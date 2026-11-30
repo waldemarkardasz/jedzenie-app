@@ -135,6 +135,25 @@
   dialog p{margin:0 0 16px;font-size:13.5px;line-height:1.55;color:#B6BDC8}
   dialog .akcje{display:flex;gap:10px}
   dialog .akcje button{flex:1;height:48px}
+  /* moje dania */
+  #btn-dania{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:4;width:44px;height:44px;border-radius:14px;background:#171A20;border:1px solid #23272F;color:#4FC3D4;display:flex;align-items:center;justify-content:center;padding:0}
+  #dania{position:fixed;inset:0;z-index:12;background:#0E1014;overflow-y:auto}
+  #dania .tresc{min-height:100dvh}
+  .zamknij{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:14px;background:#171A20;border:1px solid #23272F;color:#D5DAE1;display:flex;align-items:center;justify-content:center;padding:0}
+  .danie{background:#171A20;border:1px solid #23272F;border-radius:14px;padding:0;overflow:hidden}
+  .danie summary{list-style:none;cursor:pointer;padding:14px 15px;display:flex;flex-direction:column;gap:6px}
+  .danie summary::-webkit-details-marker{display:none}
+  .danie .gora{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .danie .gora b{font-size:16px}
+  .danie .gora .g{font-size:18px;font-weight:700;white-space:nowrap}
+  .danie .gora small{font-family:Inter,sans-serif;font-size:11px;color:#9BA3B0;font-weight:500}
+  .danie .wnetrze{padding:0 15px 14px;display:flex;flex-direction:column;gap:10px;border-top:1px solid #23272F}
+  .danie .sklad{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding-top:9px}
+  .danie .sklad span:first-child{color:#D5DAE1}
+  .danie .sklad span:last-child{color:#9BA3B0;white-space:nowrap}
+  .info-bazy{margin-top:10px;background:#13261C;border:1px solid #24503A;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5;color:#BFE0CC}
+  .formulki{font-size:12.5px;line-height:1.6;color:#9BA3B0}
+  .formulki code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#D5E4E7;background:#171A20;padding:1px 5px;border-radius:4px}
   @media (prefers-reduced-motion:reduce){.kolko{animation:none}#dok{transition:none}}
 </style>
 </head>
@@ -143,6 +162,30 @@
 <main id="dni" aria-label="Dni – przesuń w lewo, żeby zobaczyć poprzednie"></main>
 
 <div id="pasek-info" role="status" hidden></div>
+
+<button id="btn-dania" type="button" aria-label="Moje dania" title="Moje dania">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6M9 12h4"/></svg>
+</button>
+
+<section id="dania" hidden aria-labelledby="dania-tyt">
+  <div class="tresc" style="position:relative">
+    <button class="zamknij" type="button" id="dania-zamknij" aria-label="Zamknij">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="naglowek">
+      <span class="data">Baza</span>
+      <h1 id="dania-tyt">Moje dania</h1>
+    </div>
+    <div id="dania-lista"></div>
+    <div class="formulki">
+      W komentarzu posiłku:<br>
+      <code>owsianka 370 g</code> — porcja liczona z bazy<br>
+      <code>dodaj do bazy jako owsianka</code> — przepis z komentarza staje się daniem<br>
+      <code>popraw w bazie owsianka: garnek 560 g</code><br>
+      <code>usuń z bazy owsianka</code>
+    </div>
+  </div>
+</section>
 
 <div id="dok" class="schowany">
   <button id="btn-dodaj" class="glowny" type="button">
