@@ -80,6 +80,23 @@ function pustaKarta(d) {
 const IK_DYMEK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4FC3D4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
 const IK_APARAT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7380" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
+// Suma (cel − zjedzone) z 7 poprzednich dni, bez dzisiejszego. Dni bez zapisanych posiłków pomijamy.
+function bilans7(d) {
+  let suma = 0, ile = 0;
+  for (let i = 1; i <= 7; i++) {
+    const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - i);
+    const k = karty[t.toISOString().slice(0, 10)];
+    if (!k || !k.cel || !(k.posilki || []).length) continue;
+    suma += k.cel.kcal - k.suma.kcal; ile++;
+  }
+  if (!ile) return '';
+  const deficyt = suma > 0;
+  const kolor = Math.abs(suma) < 150 * ile ? '#7FB89A' : '#E8A33D';
+  return `<div style="margin-top:6px;padding-top:10px;border-top:1px solid #262B34;display:flex;flex-direction:column;gap:3px">
+    <span class="et">Bilans 7 dni${ile < 7 ? ` (${ile} z 7)` : ''}</span>
+    <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:20px;font-weight:700;color:${kolor};line-height:1.1">${deficyt ? '−' : '+'}${liczba(Math.abs(suma))} <small style="font-family:Inter,sans-serif;font-size:12px;font-weight:500;color:#9BA3B0">kcal ${deficyt ? 'deficytu' : 'nadwyżki'}</small></span></div>`;
+}
+
 function pierscien(zjedzone, cel) {
   const obwod = 2 * Math.PI * 56;
   const czesc = cel ? Math.min(1, zjedzone / cel) : 0;
@@ -140,7 +157,8 @@ function rysujDzien(k, i, ile) {
   // kalorie
   const prawa = toDzis
     ? `<span class="et">Zostało na dziś</span><span class="zostalo">${liczba(Math.max(0, zostalo))} <small>kcal</small></span>
-       <span class="opis">${zostalo < 0 ? `${liczba(-zostalo)} kcal ponad cel` : `${Math.round((s.kcal / c.kcal) * 100)}% celu o ${godzW()}`}</span>`
+       <span class="opis">${zostalo < 0 ? `${liczba(-zostalo)} kcal ponad cel` : `${Math.round((s.kcal / c.kcal) * 100)}% celu o ${godzW()}`}</span>
+       ${bilans7(d)}`
     : `<span class="et">Bilans dnia</span><span class="zostalo" style="color:${Math.abs(zostalo) < 150 ? '#7FB89A' : '#E8A33D'}">${zostalo > 0 ? '−' : '+'}${liczba(Math.abs(zostalo))} <small>kcal</small></span>
        <span class="opis">Cel: podstawa ${liczba(c.podstawa)} + trening ${liczba(c.trening_kcal)}</span>`;
   h += `<div class="kafel duzy kcal">${pierscien(s.kcal, c.kcal)}<div style="display:flex;flex-direction:column;gap:6px;min-width:0">${prawa}</div></div>`;
