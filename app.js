@@ -82,7 +82,7 @@ const IK_APARAT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" s
 
 // Ważony bilans (cel − zjedzone) z 7 poprzednich dni, bez dzisiejszego: świeższe dni ważą więcej.
 // Wagi dla d-1 … d-7 ustalił Waldek. Dni bez zapisanych posiłków pomijamy.
-const WAGI_BILANSU = [1, 0.75, 0.5, 0.25, 0.2, 0.1, 0.2];
+const WAGI_BILANSU = [1, 0.75, 0.5, 0.25, 0.2, 0.1, 0.02];
 function bilans7(d) {
   let suma = 0, ile = 0, wagi = 0;
   WAGI_BILANSU.forEach((waga, j) => {
