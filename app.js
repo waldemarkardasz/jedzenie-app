@@ -149,7 +149,7 @@ function rysujDzien(k, i, ile) {
   let h = `<div class="naglowek"><span class="data">${esc(dzienTyg(d))}</span>`;
   h += toDzis
     ? `<span class="stan zywy">dziś${k.aktualizacja ? ' · aktualizacja ' + esc(k.aktualizacja.slice(11)) : ''}</span><h1>Jedzenie na dziś</h1></div>`
-    : `<span class="stan">dzień zamknięty</span><h1>${esc(kom.tytul || 'Podsumowanie dnia')}</h1></div>`;
+    : `<span class="stan"${c && c.zrodlo === 'plan' ? ' style="color:#E8A33D"' : ''}>${c && c.zrodlo === 'plan' ? 'dzień minął · czeka na trening z Garmina' : 'dzień zamknięty'}</span><h1>${esc(kom.tytul || 'Podsumowanie dnia')}</h1></div>`;
 
   if (!c) {
     h += `<div class="pusto">${przeliczam ? 'Przeliczam kartę po pierwszym posiłku — to potrwa ok. minuty.' : 'Na dziś nie ma jeszcze karty.<br>Dodaj pierwszy posiłek — cel i komentarz pojawią się po przeliczeniu.'}</div>`;
