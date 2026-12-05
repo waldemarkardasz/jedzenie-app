@@ -185,7 +185,7 @@ function rysujDzien(k, i, ile) {
     if (toDzis && kom.propozycje && kom.propozycje.length) {
       h += `<span class="sek">PROPOZYCJA NA RESZTĘ DNIA</span>`;
       for (const p of kom.propozycje) {
-        h += `<div class="prop"><div class="rzad"><b>${esc(p.nazwa)}</b><span class="kiedy">${esc(p.kiedy || '')}${p.kcal ? ' · ~' + liczba(p.kcal) + ' kcal' : ''}</span></div>
+        h += `<div class="prop"><div style="display:flex;flex-direction:column;gap:2px"><b>${esc(p.nazwa)}</b><span class="kiedy">${esc(p.kiedy || '')}${p.kcal ? ' · ~' + liczba(p.kcal) + ' kcal' : ''}</span></div>
           <span class="co">${esc(p.opis)}</span>${chipy(p)}</div>`;
       }
       if (kom.po_propozycjach) h += `<span class="stopka">${esc(kom.po_propozycjach)}</span>`;
