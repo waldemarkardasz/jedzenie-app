@@ -149,7 +149,7 @@ function rysujDzien(k, i, ile) {
   let h = `<div class="naglowek"><span class="data">${esc(dzienTyg(d))}</span>`;
   h += toDzis
     ? `<span class="stan zywy">dziś${k.aktualizacja ? ' · aktualizacja ' + esc(k.aktualizacja.slice(11)) : ''}</span><h1>Jedzenie na dziś</h1></div>`
-    : `<span class="stan"${c && c.zrodlo === 'plan' ? ' style="color:#E8A33D"' : ''}>${c && c.zrodlo === 'plan' ? 'dzień minął · czeka na trening z Garmina' : 'dzień zamknięty'}</span><h1>${esc(kom.tytul || 'Podsumowanie dnia')}</h1></div>`;
+    : `<span class="stan"${k.nierejestrowany ? ' style="color:#8FB8F0"' : c && c.zrodlo === 'plan' ? ' style="color:#E8A33D"' : ''}>${k.nierejestrowany ? 'dzień bez rejestracji · przyjęty jako zbilansowany' : c && c.zrodlo === 'plan' ? 'dzień minął · czeka na trening z Garmina' : 'dzień zamknięty'}</span><h1>${esc(kom.tytul || 'Podsumowanie dnia')}</h1></div>`;
 
   if (!c) {
     h += `<div class="pusto">${przeliczam ? 'Przeliczam kartę po pierwszym posiłku — to potrwa ok. minuty.' : 'Na dziś nie ma jeszcze karty.<br>Dodaj pierwszy posiłek — cel i komentarz pojawią się po przeliczeniu.'}</div>`;
@@ -161,6 +161,9 @@ function rysujDzien(k, i, ile) {
     ? `<span class="et">Zostało na dziś</span><span class="zostalo">${liczba(Math.max(0, zostalo))} <small>kcal</small></span>
        <span class="opis">${zostalo < 0 ? `${liczba(-zostalo)} kcal ponad cel` : `${Math.round((s.kcal / c.kcal) * 100)}% celu o ${godzW()}`}</span>
        ${bilans7(d)}`
+    : k.nierejestrowany
+    ? `<span class="et">Bilans dnia</span><span class="zostalo" style="color:#8FB8F0">0 <small>kcal</small></span>
+       <span class="opis">Bez rejestracji — wpisane przed przerwą: ${liczba(k.zarejestrowane?.kcal)} kcal</span>`
     : `<span class="et">Bilans dnia</span><span class="zostalo" style="color:${Math.abs(zostalo) < 150 ? '#7FB89A' : '#E8A33D'}">${zostalo > 0 ? '−' : '+'}${liczba(Math.abs(zostalo))} <small>kcal</small></span>
        <span class="opis">Cel: podstawa ${liczba(c.podstawa)} + trening ${liczba(c.trening_kcal)}</span>`;
   h += `<div class="kafel duzy kcal">${pierscien(s.kcal, c.kcal)}<div style="display:flex;flex-direction:column;gap:6px;min-width:0">${prawa}</div></div>`;
