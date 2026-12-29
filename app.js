@@ -502,14 +502,31 @@ $('btn-glowny').addEventListener('click', () => (stan.szacunek?.tylko_baza ? got
 $('btn-dania').addEventListener('click', otworzDania);
 $('dania-zamknij').addEventListener('click', () => { $('dania').hidden = true; });
 $('btn-anuluj').addEventListener('click', anuluj);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && pamiec(K.token) && $('dodaj').hidden) odswiez().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && pamiec(K.token) && $('dodaj').hidden) odswiez().then(dopilnujWczoraj).catch(() => {}); });
+
+// ---------- domknięcie wczorajszego dnia ----------
+// Zaplanowane zadania GitHuba potrafią spóźniać się o godziny. Gdy rano wczorajsza karta wciąż liczy
+// trening z planu, aplikacja sama prosi automat o przeliczenie (najwyżej raz na godzinę).
+async function dopilnujWczoraj() {
+  const t = new Date(dzis() + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - 1);
+  const k = karty[t.toISOString().slice(0, 10)];
+  if (!k || !k.cel || k.cel.zrodlo !== 'plan' || !(k.posilki || []).length) return;
+  if (Number(godzW().slice(0, 2)) < 7) return;            // dane z Garmina pobierają się rano
+  const ostatnio = Number(pamiec('jedz.przelicz') || 0);
+  if (Date.now() - ostatnio < 60 * 60 * 1000) return;
+  pamiec('jedz.przelicz', String(Date.now()));
+  try { await zgloszenie('przelicz dni'); } catch (e) { return; }
+  info('Przeliczam wczorajszy dzień z danych Garmina…', 4000);
+  await czekaj(90000);
+  odswiez().catch(() => {});
+}
 
 // ---------- start ----------
 (async function start() {
   try { karty = JSON.parse(pamiec(K.karty) || '{}'); } catch (e) { karty = {}; }
   rysuj(true);
   if (!pamiec(K.token)) { pokazStart(); return; }
-  try { await odswiez(); }
+  try { await odswiez(); dopilnujWczoraj(); }
   catch (e) { if (e.token) pokazStart('Token wygasł albo stracił dostęp. Wklej nowy.'); else info('Brak połączenia — pokazuję ostatnie zapisane dane.', 4000); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
